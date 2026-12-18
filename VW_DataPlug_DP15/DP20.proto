@@ -1,0 +1,382 @@
+// Recovered from wcg-1.50.12.apk embedded FileDescriptorProto (com/dat/a/a <clinit>, String[] chunks)
+// Field numbers, labels and nanopb options as in the descriptor; cross-checked against
+// DP_2_0 wire behavior on 2026-12-17. Messages added in We Connect Go 2.28.5 (TKeys,
+// TEncMsg, TAntiReplay, TSubFragment, TDongleRspMetaHeader, TDongleRspBlockDescriptor,
+// TVinType, TDiagConfigReport) belong to the newer generation and are not here.
+syntax = "proto2";
+
+message TVersionType {
+  required bytes ver = 1; [(nanopb).max_size = 10]
+}
+
+message TSerialNumberDeviceReq {
+}
+
+message TSerialNumberDeviceRsp {
+  required string SerialNumber = 1; [(nanopb).max_size = 20]
+}
+
+message TBtMacAddressReq {
+}
+
+message TBtMacAddressRsp {
+  required string Mac = 1; [(nanopb).max_size = 12]
+}
+
+message THwVersionReq {
+}
+
+message THwVersionRsp {
+  required string Board = 1; [(nanopb).max_size = 12]
+}
+
+message TFwStatusReq {
+}
+
+message TFwStatusRsp {
+  required message TVersionType Ver_userApp = 1;
+  required message TVersionType Ver_serviceApp = 2;
+  required message TVersionType Ver_uLoader = 3;
+  required int32 ver_db = 4;
+  required int32 IDBrand = 5;
+  required int32 IDGroup = 6;
+  required int32 updateInProgress = 7;
+}
+
+message TDiagStatusReq {
+}
+
+message TDiagStatusRsp {
+  enum EDiagnosticStatus {
+    DeviceIsBusy = 1;
+    ConfigurationVerifyInProgress = 2;
+    ConfiguredAndNotConnected = 3;
+    NotConfiguredAndEOBDcommunication = 4;
+    ConfiguredAndConnected = 5;
+    NotConfiguredAndNotConnected = 6;
+    ErrorCorruptedDevice = 7;
+    ErrorMemoryProblem = 8;
+    CodeUnknown = 9;
+  }
+  required enum TDiagStatusRsp.EDiagnosticStatus DiagnosticStatus = 1;
+}
+
+message TActivationStatusReq {
+}
+
+message THangUpSimulation {
+}
+
+message TActivationStatusRsp {
+  required message TActivationStatusRsp.TDate ActivationDate = 1;
+  required message TActivationStatusRsp.TDate ProductionDate = 2;
+  message TDate {
+    required string Date = 1; [(nanopb).max_size = 21]
+  }
+}
+
+message TSetProtocolModeReq {
+  enum EMode {
+    ExlapMode = 1;
+    BinaryMode = 2;
+    BinaryMode_serviceApp = 3;
+  }
+  required enum TSetProtocolModeReq.EMode Mode = 1;
+}
+
+message TSetProtocolModeRsp {
+  enum EResult {
+    ok = 1;
+    error = 2;
+  }
+  required enum TSetProtocolModeRsp.EResult Result = 1;
+}
+
+message TOpenUpdatingSessionReq {
+  required int32 update_size = 1;
+}
+
+message TOpenUpdatingSessionRsp {
+  enum EResult {
+    ok = 1;
+    error = 2;
+  }
+  required enum TOpenUpdatingSessionRsp.EResult result = 1;
+}
+
+message TDownloadDataBlockReq {
+  required bytes BlockContent = 1; [(nanopb).type = 4]
+}
+
+message TDownloadDataBlockRsp {
+  enum EResult {
+    ok = 1;
+    error = 2;
+    signatureError = 3;
+    blockIndexError = 4;
+    writeError = 5;
+    sizeError = 6;
+    decryptError = 7;
+    resourceError = 8;
+  }
+  required enum TDownloadDataBlockRsp.EResult Result = 1;
+}
+
+message TCloseUpdatingSessionReq {
+  required bytes Signature = 1; [(nanopb).type = 4]
+}
+
+message TCloseUpdatingSessionRsp {
+  enum EResult {
+    ok = 1;
+    error = 2;
+    signatureError = 3;
+  }
+  required enum TCloseUpdatingSessionRsp.EResult Result = 1;
+}
+
+message TDataCatalogEntry {
+  required int32 UrlCode = 1; [(nanopb).int_size = 8]
+  required bool IsSubscribed = 2;
+}
+
+message TGetAvailableDiagnosticParametersReq {
+}
+
+message TGetAvailableDiagnosticParametersRsp {
+  required bytes UrlCode = 1; [(nanopb).max_size = 256]
+  required bytes IsSubscribed = 2; [(nanopb).max_size = 256]
+}
+
+message TGetSupportedDiagnosticParametersReq {
+}
+
+message TGetSupportedDiagnosticParametersRsp {
+  required bytes UrlCode = 1; [(nanopb).max_size = 256]
+  required bytes IsSubscribed = 2; [(nanopb).max_size = 256]
+}
+
+message TAvailableDiagParametersAreChangedReq {
+}
+
+message TAvailableDiagParametersAreChangedRsp {
+}
+
+message TGetDataObjectReq {
+  required int32 UrlCode = 1;
+}
+
+message TDataElemenent {
+  required int32 code = 1;
+  required int32 status = 2;
+  optional int32 precision = 10;
+  oneof value {
+    optional int32 i = 3;
+    optional bool b = 4;
+    optional float f = 5;
+    optional bytes s = 6; [(nanopb).type = 4]
+  }
+}
+
+message TDataObject {
+  required int32 UrlCode = 1;
+  repeated message TDataElemenent DataElement = 2; [(nanopb).type = 4]
+}
+
+message TGetDataObjectRsp {
+  required message TDataObject DataObject = 1;
+}
+
+message TSubscribeObjectReq {
+  required int32 Reserved = 1;
+  required int32 UrlCode = 2;
+  required int32 Timeout = 3;
+}
+
+message TSubscribeObjectRsp {
+  enum EResult {
+    OK = 1;
+    UrlCannotBeSubscribed = 2;
+    NoMatchingUrl = 3;
+  }
+  required enum TSubscribeObjectRsp.EResult result = 1;
+}
+
+message TUnsubscribeObjectReq {
+  required int32 UrlCode = 1;
+}
+
+message TUnsubscribeObjectRsp {
+  enum EResult {
+    OK = 1;
+    UrlCannotBeUnsubscribed = 2;
+    NoMatchingUrl = 3;
+  }
+  required enum TUnsubscribeObjectRsp.EResult result = 1;
+}
+
+message TPDURequest {
+  required int32 index = 1;
+  required int32 CP_P2Max = 2;
+  required int32 CP_RepeatReqCountApp = 3;
+  required int32 ContinueIfFail = 4;
+  required bytes DataField = 5; [(nanopb).max_size = 8]
+}
+
+message TCommParam {
+  required int32 ID = 1;
+  required int32 Value = 2;
+}
+
+message TPDUReq {
+  enum EPDUJ1962Pin {
+    NO_CONNECTION_PINS = 1;
+    J1962_6_14 = 2;
+  }
+  enum EProtocolType {
+    ISOUDSonCAN = 1;
+    KWPonCAN = 2;
+    ISOOBDonCAN = 3;
+    VW2000LPonTP20 = 4;
+    NO_PROTOCOLTYPE = 5;
+  }
+  required enum TPDUReq.EPDUJ1962Pin Pins = 1;
+  required enum TPDUReq.EProtocolType Protocol = 2;
+  required int32 StartingTimeOut = 3;
+  repeated message TCommParam CommParams = 4; [(nanopb).type = 4]
+  repeated message TPDURequest dynamicList = 5; [(nanopb).max_count = 5]
+}
+
+message TPDURsp {
+  required int32 Result = 1;
+}
+
+message TPDU {
+  required int32 PDUIndex = 1;
+  required int32 Timestamp = 2;
+  required int32 ErrorCode = 3;
+  required int32 CANID = 4;
+  required bytes DataField = 5; [(nanopb).type = 4]
+  optional int32 FragmentId = 6;
+}
+
+message TPDUNotify {
+  required int32 ErrorCode = 1;
+  repeated message TPDU PDUResponse = 2; [(nanopb).max_count = 10]
+  optional uint32 Fragments = 3;
+}
+
+message TServiceAppReq {
+}
+
+message TServiceAppRsp {
+}
+
+message TResetTokenReq {
+}
+
+message TResetTokenRsp {
+}
+
+message TErrorRsp {
+  enum EReason {
+    OK = 0;
+    MemoryAllocation = 1;
+    ProtobufDecodeFailure = 2;
+    NotSupportedCommand = 3;
+    WrongParameters = 4;
+    HeapError = 5;
+    ExecutionFailed = 6;
+    UnknownError = 100;
+    TexaError = 200;
+  }
+  required enum TErrorRsp.EReason Reason = 1;
+}
+
+message TTokenReq {
+}
+
+message TTokenRsp {
+  required bytes Bytes = 1; [(nanopb).max_size = 256]
+}
+
+message TSerialNumberDeviceNotify {
+  required string SerialNumber = 1; [(nanopb).max_size = 20]
+}
+
+message TCyMotiveVersionReq {
+}
+
+message TCyMotiveVersionRsp {
+  required string version = 1; [(nanopb).max_size = 20]
+}
+
+message TReadMemoryReq {
+  required uint32 address = 1;
+  required uint32 size = 2;
+}
+
+message TReadMemoryRsp {
+  required bytes Bytes = 1; [(nanopb).max_size = 512]
+}
+
+message TDongleReq {
+  optional int32 id = 255;
+  oneof request {
+    optional message TSerialNumberDeviceReq SerialNumberDeviceReq = 1;
+    optional message TBtMacAddressReq BtMacAddressReq = 2;
+    optional message THwVersionReq HwVersionReq = 3;
+    optional message TFwStatusReq FwStatusReq = 4;
+    optional message TDiagStatusReq DiagStatusReq = 5;
+    optional message TActivationStatusReq ActivationStatusReq = 6;
+    optional message TSetProtocolModeReq SetProtocolModeReq = 7;
+    optional message TOpenUpdatingSessionReq OpenUpdatingSessionReq = 8;
+    optional message TDownloadDataBlockReq DownloadDataBlockReq = 9;
+    optional message TCloseUpdatingSessionReq CloseUpdatingSessionReq = 10;
+    optional message TGetAvailableDiagnosticParametersReq GetAvailableDiagnosticParametersReq = 11;
+    optional message TAvailableDiagParametersAreChangedReq AvailableDiagParametersAreChangedReq = 12;
+    optional message TServiceAppReq ServiceAppReq = 13;
+    optional message TResetTokenReq ResetTokenReq = 14;
+    optional message TGetDataObjectReq GetDataObjectReq = 15;
+    optional message TSubscribeObjectReq SubscribeObjectReq = 16;
+    optional message TUnsubscribeObjectReq UnsubscribeObjectReq = 17;
+    optional message TPDUReq PDUReq = 18;
+    optional message TTokenReq TokenReq = 20;
+    optional message TCyMotiveVersionReq CyMotiveVersionReq = 22;
+    optional message TGetSupportedDiagnosticParametersReq GetSupportedDiagnosticParametersReq = 24;
+    optional message TReadMemoryReq ReadMemoryReq = 25;
+    optional message THangUpSimulation HangUpSimulation = 26;
+  }
+}
+
+message TDongleRsp {
+  optional int32 id = 255;
+  oneof response {
+    optional message TSerialNumberDeviceRsp SerialNumberDeviceRsp = 1;
+    optional message TBtMacAddressRsp BtMacAddressRsp = 2;
+    optional message THwVersionRsp HwVersionRsp = 3;
+    optional message TFwStatusRsp FwStatusRsp = 4;
+    optional message TDiagStatusRsp DiagStatusRsp = 5;
+    optional message TActivationStatusRsp ActivationStatusRsp = 6;
+    optional message TSetProtocolModeRsp SetProtocolModeRsp = 7;
+    optional message TOpenUpdatingSessionRsp OpenUpdatingSessionRsp = 8;
+    optional message TDownloadDataBlockRsp DownloadDataBlockRsp = 9;
+    optional message TCloseUpdatingSessionRsp CloseUpdatingSessionRsp = 10;
+    optional message TGetAvailableDiagnosticParametersRsp GetAvailableDiagnosticParametersRsp = 11;
+    optional message TAvailableDiagParametersAreChangedRsp AvailableDiagParametersAreChangedRsp = 12;
+    optional message TServiceAppRsp ServiceAppRsp = 13;
+    optional message TResetTokenRsp ResetTokenRsp = 14;
+    optional message TGetDataObjectRsp GetDataObjectRsp = 15;
+    optional message TSubscribeObjectRsp SubscribeObjectRsp = 16;
+    optional message TUnsubscribeObjectRsp UnsubscribeObjectRsp = 17;
+    optional message TPDURsp PDURsp = 18;
+    optional message TPDUNotify PDUNotify = 19;
+    optional message TTokenRsp TokenRsp = 20;
+    optional message TSerialNumberDeviceNotify SerialNumberDeviceNotify = 21;
+    optional message TCyMotiveVersionRsp CyMotiveVersionRsp = 22;
+    optional message TPDU PDUFragment = 23;
+    optional message TGetSupportedDiagnosticParametersRsp GetSupportedDiagnosticParametersRsp = 24;
+    optional message TReadMemoryRsp ReadMemoryRsp = 25;
+    optional message TErrorRsp ErrorRsp = 50;
+  }
+}
