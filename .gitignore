@@ -1,0 +1,8 @@
+apks/
+*.apk
+*.hex
+*.bin
+*.dat
+*.so
+*.sqlite3
+*.part
