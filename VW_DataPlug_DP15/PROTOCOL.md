@@ -221,6 +221,14 @@ roughly 1990 to 2003, KWP2000 over K-line or VW's TP2.0 CAN transport through th
 has no public spec; the KWP2000-over-TP2.0 reading is reverse-engineered folklore
 (icanhack.nl, jazdw.net/tp20).
 
+Live test (2026-12-19, DP_2_0 firmware): the plug answers every hand-built TPDUReq with
+`TErrorRsp` reason 2 (ProtobufDecodeFailure) and no ack. The request bytes were verified
+byte-identical to what the stock app's native protobuf descriptor emits for the same message
+(field numbers, wire types, order, required presence, empty CommParams), so the refusal is
+firmware-side: the DP_2_0 plug's TPDUReq decode does not accept the schema the stock client
+stack encodes. Until a stock 2.28.5 PDU session is captured or the firmware is read, treat the
+bridge as unusable on DP_2_0 and read values through the Subscribe stream.
+
 ## Unverified
 
 `CommParam` ID space (backend-defined via PduDatabase; enumerate on-device or sniff a
