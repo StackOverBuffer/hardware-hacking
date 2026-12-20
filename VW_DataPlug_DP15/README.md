@@ -62,41 +62,17 @@ dongle's own database.
 
 ## Hardware
 
-Photos under [photos/](photos/), housing removed. The FCC exhibits for T8RDP15
-contain no readable board images, so the markings below come off the board.
+Markings read from the board photos under [photos/](photos/). The FCC exhibits for
+T8RDP15 contain no readable board images.
 
-One green PCB. The radio is a bare chip with a ceramic antenna. No shielded radio
-module, no Nordic part.
-
-Markings as read from the photos (board-01, board-02, board-03, box-01 to box-03):
-
-| Part | Marking | Identification |
-|---|---|---|
-| Large QFP, left of center | `52102A`, Elmos logo | Elmos IC. Marking matches Elmos E521.02, a 5 V DC/DC buck converter. Not the main MCU. |
-| Small leadless IC, center | `F4150G6` | ST STM32F415OG, WLCSP90. Main MCU. |
-| Small leadless IC, board corner | `CYW20713` | Cypress/Infineon CYW20713, Bluetooth 4.0 + EDR single-chip transceiver and baseband processor. |
-| D2PAK-style power package | ST logo, marking illegible | not identified |
-| Two-terminal part | `E020` / `.60`, bracket-style logo | not identified |
-| Octagonal metal can | none | not identified |
-| White ceramic part, board corner | `310221` / `702`, blue logo | chip-antenna position, beside the CYW20713 |
-| Two silver rectangular cans | illegible | crystal cans; one beside the STM32, one near the CYW20713 |
+| Marking | Identification |
+|---|---|
+| `F4150G6` | ST STM32F415OG, WLCSP90. Main MCU: 168 MHz Cortex-M4, 1 MB flash, 128 KB SRAM + 64 KB CCM + 4 KB backup SRAM, hardware AES, Triple DES, HASH, HMAC, RNG. |
+| `CYW20713` | Cypress/Infineon CYW20713. Bluetooth 4.0 + EDR transceiver and baseband processor. The `310221 / 702` ceramic antenna sits beside it. |
+| `52102A` | Elmos. Matches the E521.02, a 5 V DC/DC buck converter. |
 
 ![DP15 board, component side](photos/board-03.jpg)
 ![DP15 board next to the housing](photos/box-01.jpg)
-
-Notes:
-
-- STM32F415OG (ST product page): Cortex-M4+FPU at 168 MHz; hardware AES 128/192/256,
-  Triple DES, HASH (MD5, SHA-1), HMAC; RNG. 1 MB flash at `0x08000000`; 128 KB SRAM
-  at `0x20000000`, 64 KB CCM at `0x10000000`, 4 KB backup SRAM (ST quotes 192+4 KB
-  SRAM total); system bootloader ROM at `0x1FFF0000`; 96-bit unique ID. Sole package:
-  WLCSP90, orderable STM32F415OGY6TR. In the die marking, the package letter O prints
-  like a zero.
-- The CYW20713 is a separate marked chip next to the `310221` part at the board
-  corner. The octagonal can is a different, unmarked component. An earlier version of
-  this page tied the CYW20713 to the can; that reading was wrong.
-- A ring of bare gold pads runs along the board edge. Two rows of heavy solder
-  joints along the long edges are the OBD connector side.
 
 ## Open items
 
