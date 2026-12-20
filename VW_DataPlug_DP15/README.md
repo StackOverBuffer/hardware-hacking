@@ -52,10 +52,32 @@ memory off a live plug, are the two open routes to the dongle's own database.
 
 ## Hardware
 
-Board not opened yet. The FCC exhibit PDFs I pulled turned out to be HTML shells, so chip
-marks are still unknown. One loose end: DP_2_0 speaks classic Bluetooth while the V1's
-nRF51 cannot, so the two generations differ in radio or in whole board. A photo of the
-board would settle it.
+The housing is off in the photos under [photos/](photos/), taken 2021-12-25. The FCC
+exhibit PDFs I pulled turned out to be HTML shells, so the marks below come off the
+board itself.
+
+One green PCB with no shielded radio module and no Nordic part in sight. The DP_2_0
+radio sits on the main board, so the two generations differ in the whole board, not in
+a radio swap alone.
+
+Component side, marks as read:
+
+- Main QFP, `52102A / 124U7321A`, small dotted-e logo. Matches no catalog I checked.
+  Assume it is the main MCU or SoC.
+- QFN beside it, `F415066 / A5008V0 / TWV7432`, round logo. Unmatched. Likely memory
+  or companion logic.
+- Two silver crystal cans, marks worn off.
+- ST-logo power package in a D2PAK-style body, marks worn.
+- Two-terminal part `LF020 / 60`, a fuse or protector.
+- Octagonal shielded can, no marks.
+- White SMD part with a blue logo, `310221 / 702`.
+
+A ring of bare gold pads around the board edge looks like factory test and programming
+points. Two rows of heavy solder joints along the long edges are the OBD connector
+side.
+
+![DP15 board, component side](photos/board-03.jpg)
+![DP15 board next to the housing](photos/box-01.jpg)
 
 ## Open items
 
