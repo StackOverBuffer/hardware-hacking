@@ -99,7 +99,12 @@ field 2 = 23 and field 3 = 1000.
   Read-only services only (0x01, 0x19, 0x22, 0x2A). Never send 0x27, 0x2E, 0x2F, 0x31 or
   0x3D to a live car.
 - Dongle memory: field 25, `TReadMemoryReq{address=1, size=2}` answered by
-  `TReadMemoryRsp{Bytes=1}`, at most 512 bytes per read.
+  `TReadMemoryRsp{Bytes=1}`, at most 512 bytes per read. Live behaviour on my DP_2_0
+  (2026-12-20): off-car every read is refused (`TErrorRsp` reason 6, ExecutionFailed);
+  on-car the reads execute but every address tried returns zero-filled payloads
+  (0x00000000 through 0x60000000, sizes 1 to 513). The vendor's own `readMemoryAsync`
+  has no production callers in any app version through 2.28.5, so treat field 25 as a
+  factory stub that does not expose plug memory — get values from objects instead.
 
 ## Object ids (DP_2_0 database v4.2)
 
@@ -130,6 +135,10 @@ field 2 = 23 and field 3 = 1000.
 | 26 | EGR | | | |
 | 27 | AlcohoInFuel | | | |
 | 28 | IntakeAir | | | |
+
+The plug's own database can be newer than v4.2: mine (DP_2_0, 2026-12) also lists
+object 65 (TypeOfFuel) among its available parameters, matching the v5.1-era tables
+of We Connect Go 2.28.5.
 
 ## Element ids for the common objects
 

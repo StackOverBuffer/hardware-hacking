@@ -76,6 +76,23 @@ A ring of bare gold pads around the board edge looks like factory test and progr
 points. Two rows of heavy solder joints along the long edges are the OBD connector
 side.
 
+### Identified parts, 2026-12-20
+
+Cross-checking the marks above against the chip markings themselves and the public
+teardown of the same FCC filing (T8RDP15):
+
+- The QFN read as `F415066 / A5008V0 / TWV7432` is an **ST STM32F415OG** in a WLCSP90
+  package; the marking reads `F415OG6 / A5008VQ / TWV7432` (the letter O read as a 0).
+  168 MHz Cortex-M4 with hardware AES/SHA, 1 MB flash at `0x08000000`, 192+4 KB SRAM
+  at `0x20000000`, 64 KB CCM RAM at `0x10000000`, ST factory bootloader ROM at
+  `0x1FFF0000`. This is the main MCU, not the "memory or companion" first guessed.
+- The octagonal shielded can is the radio: **Cypress/Infineon CYW20713**, dual-mode
+  BR/EDR + BLE SoC, marked `CYW20713 / A1KUBG`, feeding the `310221` ceramic antenna.
+- The 64-pin QFP `52102A / 424U7321A` beside the power inductor and the OBD pins is
+  **not** the main MCU: with no crystal next to it it acts as the power and
+  automotive-bus interface (SBC). An earlier reading took the last marking digit as
+  1; the board reads 4.
+
 ![DP15 board, component side](photos/board-03.jpg)
 ![DP15 board next to the housing](photos/box-01.jpg)
 
