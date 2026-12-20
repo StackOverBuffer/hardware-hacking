@@ -114,6 +114,20 @@ field 2 = 23 and field 3 = 1000.
   a raw CPU memory read. Treat field 25 as a factory stub that does not expose plug
   memory; get values from objects.
 
+## Field 25: evidence the zeros are a stub
+
+- `0x60000000` is unmapped on the STM32F415OG. A real dereference would BusFault and
+  reset the plug. The plug answers zeros.
+- `0x00000000` and `0x08000000` hold the vector tables. `0x1FFF0000` holds the ST
+  system bootloader. `0x20000000` holds live SRAM with the running TLS stack. None of
+  these can be 512 zero bytes.
+- A cipher over real code and pointers produces high-entropy bytes, not the same zeros
+  at eight addresses.
+- Readout protection blocks external debuggers, not CPU reads.
+- Working model: a vehicle-state gate (diagnostic status off-car refuses with reason 6)
+  in front of a production zero-fill, or an address allowlist that zeroes everything
+  outside one narrow window.
+
 ## Object ids (DP_2_0 database v4.2)
 
 | id | name | | id | name |

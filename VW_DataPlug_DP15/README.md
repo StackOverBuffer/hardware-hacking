@@ -81,8 +81,9 @@ width. Suite-ID confirmation. Live `pdu` and `params` probes.
 
 ## Where things live
 
-This repo keeps notes and photos only. Detailed specs, wire schemas, reference
-client and bulky artifacts stay out of it. Everything above is observation from my
-own plug, my own APK pulls and the public FCC filing. Interface facts are published
-for interoperability (EFF coders' rights FAQ, EU Directive 2009/24 Art. 5(3)/6),
-with no proprietary binaries, code or schema redistributed.
+This repo holds the notes, photos and the detailed wire spec: PROTOCOL.md and
+DP20.proto. Everything here is observation from my own plug, my own APK pulls and
+the public FCC filing. The repo carries no private data and no files copied as-is
+from the vendor's apps or firmware: no binaries, no APK assets, no blobs. Interface
+facts are published for interoperability (EFF coders' rights FAQ, EU Directive
+2009/24 Art. 5(3)/6).
