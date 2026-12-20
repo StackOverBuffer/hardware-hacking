@@ -1,111 +1,112 @@
 # VW DataPlug DP15 (TX9): reverse-engineering notes
 
-What I have is a VW DataPlug OBD dongle made by Texa. Model DP15, marked TX9, part number
-5GV.051.629.E, FCC ID T8RDP15, certified 2017. Its companion app is discontinued, so I
-worked the protocol out of the app APKs instead. Two firmware generations exist and the
-confusion between them cost me a day. Mine advertises over BLE as `DP_2_0_TOVJT011327`,
-which is the DP_2_0 generation, and its app is We Connect Go (`de.volkswagen.vwconnect`).
-The older app, `com.volkswagen.VWConnect` 1.7, belongs to a V1 generation: an iBeacon-style
-"VOLKSWAGEN KEYFOB" firmware on Nordic nRF51 silicon, totally different stack. The
-implementable wire spec is [PROTOCOL.md](PROTOCOL.md) with the schema in
-[DP20.proto](DP20.proto); this page is the notes.
+Device: VW DataPlug OBD dongle made by Texa. Model DP15, marked TX9, part number
+5GV.051.629.E, FCC ID T8RDP15. The companion app is discontinued. The protocol comes
+from the app APKs. Two firmware generations exist:
 
-## How the DP_2_0 plug talks
+- DP_2_0, this unit: BLE name `DP_2_0_TOVJT011327`, app We Connect Go
+  (`de.volkswagen.vwconnect`).
+- V1, older generation: app `com.volkswagen.VWConnect` 1.7, iBeacon-style
+  "VOLKSWAGEN KEYFOB" firmware on Nordic nRF51 silicon.
 
-BLE advertising is discovery only. The advert carries service UUID
-`732db477-bfd6-4694-9378-86c246f35def` plus the device name. All data runs over classic
-Bluetooth RFCOMM, SPP UUID `00001101-0000-1000-8000-00805F9B34FB`. Pair first, and note
-that the pairing PIN doubles as the session key.
+The wire spec is [PROTOCOL.md](PROTOCOL.md), the schema is [DP20.proto](DP20.proto).
+This page holds the hardware notes and open items.
 
-The session opens with a TLS-PSK handshake and there is no login message afterwards. The
-identity string is `"PA"`, live-verified; an unknown identity gets TLS alert 115. The key is
-the PIN or a stored token. On the test plug the negotiated suite came back ECDHE-PSK,
-reported as `0xC037`, so a client offering only plain PSK suites may fail to negotiate.
-Messages are bare protobuf, one per TLS record, no length prefix. DP_2_1 dongles prefix
-every message with a length instead. A client that assumes the wrong one connects fine and
-then reads zero values, which is the exact symptom we saw with a DP_2_1-oriented build.
+## Transport and session (DP_2_0)
 
-Wire format: `TDongleReq` and `TDongleRsp` envelopes, transaction id in field 255, payload
-in a oneof over fields 1..26 (50 for errors). Transactions time out after 10 s. Element
-values inside data objects come as int, bool, float or string.
+- Discovery: BLE adverts carry service UUID `732db477-bfd6-4694-9378-86c246f35def`
+  and the device name. Discovery only.
+- Data: classic Bluetooth RFCOMM, SPP UUID `00001101-0000-1000-8000-00805F9B34FB`.
+  Bond first.
+- Security: TLS-PSK handshake. The handshake is the login; no message follows it.
+  Identity string `PA` (live-verified). An unknown identity gets TLS alert 115. The
+  key is the pairing PIN or a stored token. The test plug negotiated ECDHE-PSK,
+  reported as `0xC037`; a client that offers only plain PSK suites can fail to
+  negotiate.
+- Framing: one bare protobuf message per TLS record, no length prefix. DP_2_1 dongles
+  prefix every message with a length. A client that assumes the wrong framing
+  connects and then reads zero values.
+- Envelopes: `TDongleReq` and `TDongleRsp`. Field 255 carries the transaction id.
+  The payload sits in a oneof: request fields 1 through 26, response fields 1
+  through 25, plus 50 for errors. Transactions time out after 10 s. Element values
+  arrive as int, bool, float or string.
 
-## Getting more than the stock handful
+## Data access
 
-We Connect Go subscribes to four objects (EngineSpeed, VehicleSpeed, CoolantTemperature,
-Dashboardindicators) and polls six more. The dongle database holds 44 dynamic objects, each
-with several elements. Levers in order of effort: subscribe to the whole catalog;
-enumerate what the connected car supports (fields 11 and 24); send raw UDS or
-KWP2000 frames through the PDU bridge (field 18, max five 8-byte requests per transaction,
-read-only services only); and ReadMemory (field 25) to read the dongle's own memory, which
-the stock app's JNI layer writes straight to a file.
+We Connect Go subscribes to four objects (EngineSpeed, VehicleSpeed,
+CoolantTemperature, Dashboardindicators) and polls six more. The app database holds
+44 dynamic objects. Routes, in order of effort:
+
+1. Subscribe to the whole catalog.
+2. Enumerate what the connected car supports (envelope fields 11 and 24).
+3. Send raw UDS or KWP2000 frames through the PDU bridge (field 18; at most five
+   8-byte requests per transaction; read-only services only).
+4. ReadMemory (field 25) addresses the dongle's own memory. The stock JNI method
+   writes the response to a file and has no production caller. Live behaviour is in
+   [PROTOCOL.md](PROTOCOL.md).
 
 ## Firmware
 
-V1: found. `fw_new.hex` sits in the old app's assets; decoded to a Cortex-M image and
-disassembled, 4,258 lines. The V1 hardware is Nordic S110. The SDK zip carries the
-softdevice and bootloader plus a DFU manifest.
+V1: firmware found. `fw_new.hex` sits in the old app's assets and decodes to a
+Cortex-M image. The V1 hardware runs the Nordic S110 softdevice; the SDK zip carries
+softdevice, bootloader and a DFU manifest.
 
-DP_2_0: no plaintext image anywhere, including all three APKs. What ships instead is a
-per-release update blob, `assets/mappingtable/app/<date>_SOP-Model_V<N>_Release/configuration_update_blob.dat`
-plus a `.sig`. V28 is 21,926 bytes, V36 is 75,595. Both read encrypted (entropy around 7.92 bits/byte) and signature-wrapped. The container is now mapped (577-byte records; the app streams them verbatim and the dongle decrypts and signature-verifies them), and the key hunt came up empty app-side, so the key lives dongle-side. Decrypting those blobs, or dumping
-memory off a live plug, are the two open routes to the dongle's own database.
+DP_2_0: no plaintext image in any of the three APKs. Each release ships as an update
+blob, `assets/mappingtable/app/<date>_SOP-Model_V<N>_Release/configuration_update_blob.dat`,
+plus a `.sig`. V28 is 21,926 bytes, V36 is 75,595. Both read encrypted (entropy
+around 7.92 bits/byte) and signature-wrapped. The container is mapped: 577-byte
+records; the app streams them verbatim and the dongle decrypts and signature-verifies
+them. No key material exists in any app version, so the key lives dongle-side.
+Decrypting the blobs or dumping memory off a live plug are the two open routes to the
+dongle's own database.
 
 ## Hardware
 
-The housing is off in the photos under [photos/](photos/), taken 2021-12-25. The FCC
-exhibit PDFs I pulled turned out to be HTML shells, so the marks below come off the
-board itself.
+Photos under [photos/](photos/), housing removed. The FCC exhibits for T8RDP15
+contain no readable board images, so the markings below come off the board.
 
-One green PCB with no shielded radio module and no Nordic part in sight. The DP_2_0
-radio sits on the main board, so the two generations differ in the whole board, not in
-a radio swap alone.
+One green PCB. The radio is a bare chip with a ceramic antenna. No shielded radio
+module, no Nordic part.
 
-Component side, marks as read:
+Markings as read from the photos (board-01, board-02, board-03, box-01 to box-03):
 
-- Main QFP, `52102A / 124U7321A`, small dotted-e logo. Matches no catalog I checked.
-  Assume it is the main MCU or SoC.
-- QFN beside it, `F415066 / A5008V0 / TWV7432`, round logo. Unmatched. Likely memory
-  or companion logic.
-- Two silver crystal cans, marks worn off.
-- ST-logo power package in a D2PAK-style body, marks worn.
-- Two-terminal part `LF020 / 60`, a fuse or protector.
-- Octagonal shielded can, no marks.
-- White SMD part with a blue logo, `310221 / 702`.
-
-A ring of bare gold pads around the board edge looks like factory test and programming
-points. Two rows of heavy solder joints along the long edges are the OBD connector
-side.
-
-### Identified parts, 2026-12-20
-
-Cross-checking the marks above against the chip markings themselves and the public
-teardown of the same FCC filing (T8RDP15):
-
-- The QFN read as `F415066 / A5008V0 / TWV7432` is an **ST STM32F415OG** in a WLCSP90
-  package; the marking reads `F415OG6 / A5008VQ / TWV7432` (the letter O read as a 0).
-  168 MHz Cortex-M4 with hardware AES/SHA, 1 MB flash at `0x08000000`, 192+4 KB SRAM
-  at `0x20000000`, 64 KB CCM RAM at `0x10000000`, ST factory bootloader ROM at
-  `0x1FFF0000`. This is the main MCU, not the "memory or companion" first guessed.
-- The octagonal shielded can is the radio: **Cypress/Infineon CYW20713**, dual-mode
-  BR/EDR + BLE SoC, marked `CYW20713 / A1KUBG`, feeding the `310221` ceramic antenna.
-- The 64-pin QFP `52102A / 424U7321A` beside the power inductor and the OBD pins is
-  **not** the main MCU: with no crystal next to it it acts as the power and
-  automotive-bus interface (SBC). An earlier reading took the last marking digit as
-  1; the board reads 4.
+| Part | Marking | Identification |
+|---|---|---|
+| Large QFP, left of center | `52102A`, Elmos logo | Elmos IC. Marking matches Elmos E521.02, a 5 V DC/DC buck converter. Not the main MCU. |
+| Small leadless IC, center | `F4150G6` | ST STM32F415OG, WLCSP90. Main MCU. |
+| Small leadless IC, board corner | `CYW20713` | Cypress/Infineon CYW20713, Bluetooth 4.0 + EDR single-chip transceiver and baseband processor. |
+| D2PAK-style power package | ST logo, marking illegible | not identified |
+| Two-terminal part | `E020` / `.60`, bracket-style logo | not identified |
+| Octagonal metal can | none | not identified |
+| White ceramic part, board corner | `310221` / `702`, blue logo | chip-antenna position, beside the CYW20713 |
+| Two silver rectangular cans | illegible | crystal cans; one beside the STM32, one near the CYW20713 |
 
 ![DP15 board, component side](photos/board-03.jpg)
 ![DP15 board next to the housing](photos/box-01.jpg)
 
+Notes:
+
+- STM32F415OG (ST product page): Cortex-M4+FPU at 168 MHz; hardware AES 128/192/256,
+  Triple DES, HASH (MD5, SHA-1), HMAC; RNG. 1 MB flash at `0x08000000`; 128 KB SRAM
+  at `0x20000000`, 64 KB CCM at `0x10000000`, 4 KB backup SRAM (ST quotes 192+4 KB
+  SRAM total); system bootloader ROM at `0x1FFF0000`; 96-bit unique ID. Sole package:
+  WLCSP90, orderable STM32F415OGY6TR. In the die marking, the package letter O prints
+  like a zero.
+- The CYW20713 is a separate marked chip next to the `310221` part at the board
+  corner. The octagonal can is a different, unmarked component. An earlier version of
+  this page tied the CYW20713 to the can; that reading was wrong.
+- A ring of bare gold pads runs along the board edge. Two rows of heavy solder
+  joints along the long edges are the OBD connector side.
+
 ## Open items
 
-Blob decryption. `CommParam` semantics. Subscribe `Timeout` semantics. DP_2_1 prefix width.
-Suite-ID confirmation. Live `pdu` and `params` probes on my own car.
+Blob decryption. `CommParam` semantics. Subscribe `Timeout` semantics. DP_2_1 prefix
+width. Suite-ID confirmation. Live `pdu` and `params` probes.
 
 ## Where things live
 
-This repo keeps notes and photos only; the detailed specs, wire schemas, reference
-client and bulky artifacts stay out of it. Everything above is observation from my own
-plug, my own APK pulls and the public FCC filing; interface facts are published for
-interoperability in the usual reverse-engineering sense (EFF coders' rights FAQ, EU
-Directive 2009/24 Art. 5(3)/6), with no proprietary binaries, code or schema
-redistributed.
+This repo keeps notes and photos only. Detailed specs, wire schemas, reference
+client and bulky artifacts stay out of it. Everything above is observation from my
+own plug, my own APK pulls and the public FCC filing. Interface facts are published
+for interoperability (EFF coders' rights FAQ, EU Directive 2009/24 Art. 5(3)/6),
+with no proprietary binaries, code or schema redistributed.
